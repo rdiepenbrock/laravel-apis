@@ -22,7 +22,7 @@ class TicketResource extends JsonResource
             'attributes' => [
                 'title' => $this->title,
                 'description' => $this->when(
-                    $request->routeIs('tickets.show'),
+                    !$request->routeIs(['tickets.index', 'authors.tickets.index']),
                     $this->description
                 ),
                 'status' => $this->status,
@@ -36,7 +36,7 @@ class TicketResource extends JsonResource
                         'id' => $this->user_id
                     ],
                     'links' => [
-                        'self' => route('users.show', ['user' => $this->user_id])
+                        'self' => route('authors.show', ['author' => $this->user_id])
                     ],
                 ],
             ],
