@@ -8,11 +8,13 @@ use App\Http\Requests\API\V1\StoreTicketRequest;
 use App\Http\Requests\API\V1\UpdateTicketRequest;
 use App\Http\Resources\V1\TicketResource;
 use App\Models\Ticket;
-use App\Models\User;
+use App\Policies\V1\TicketPolicy;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class TicketController extends ApiController
 {
+    protected $policyClass = TicketPolicy::class;
+
     /**
      * Display a listing of the resource.
      */
@@ -26,15 +28,11 @@ class TicketController extends ApiController
      */
     public function store(StoreTicketRequest $request)
     {
-        try {
-            $user = User::findOrFail($request->input('data.relationships.author.data.id'));
-        } catch (ModelNotFoundException $exception) {
-            return $this->ok('User not found', [
-                'error' => 'The provided user id does not exist',
-            ]);
+       if ($this->isAble('update', Ticket::class)) {
+            return new TicketResource(Ticket::create($request->mappedAttributes()));
         }
 
-        return new TicketResource(Ticket::create($request->mappedAttributes()));
+        return $this->error('Unauthorized to save', 403);
     }
 
     /**
@@ -63,9 +61,13 @@ class TicketController extends ApiController
         try {
             $ticket = Ticket::findOrFail($ticket_id);
 
-            $ticket->update($request->mappedAttributes());
+            if ($this->isAble('update', $ticket)) {
+                $ticket->update($request->mappedAttributes());
 
-            return new TicketResource($ticket);
+                return new TicketResource($ticket);
+            }
+
+            return $this->error('Unauthorized to update', 403);
         } catch (ModelNotFoundException $exception) {
             return $this->ok('Ticket not found', [
                 'error' => 'The provided ticket does not exist',
@@ -78,9 +80,13 @@ class TicketController extends ApiController
         try {
             $ticket = Ticket::findOrFail($ticket_id);
 
-            $ticket->update($request->mappedAttributes());
+            if ($this->isAble('replace', $ticket)) {
+                $ticket->update($request->mappedAttributes());
 
-            return new TicketResource($ticket);
+                return new TicketResource($ticket);
+            }
+
+            return $this->error('Unauthorized to replace', 403);
         } catch (ModelNotFoundException $exception) {
             return $this->ok('Ticket not found', [
                 'error' => 'The provided ticket does not exist',
@@ -95,9 +101,14 @@ class TicketController extends ApiController
     {
         try {
             $ticket = Ticket::findOrFail($ticket_id);
-            $ticket->delete();
 
-            return $this->ok('Ticket deleted');
+            if ($this->isAble('delete', $ticket)) {
+                $ticket->delete();
+
+                return $this->ok('Ticket deleted');
+            }
+
+            return $this->error('Unauthorized to delete', 403);
         } catch (ModelNotFoundException $exception) {
             return $this->error('Ticket not found', 404);
         }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\API\V1;
 
-use App\Http\Controllers\Controller;
 use App\Http\Filters\V1\AuthorFilter;
 use App\Http\Requests\API\V1\StoreUserRequest;
 use App\Http\Requests\API\V1\UpdateUserRequest;
@@ -16,7 +15,13 @@ class AuthorsController extends ApiController
      */
     public function index(AuthorFilter $filters)
     {
-        return UserResource::collection(User::filter($filters)->paginate());
+        return UserResource::collection(
+            User::select('users.*')
+                ->join('tickets', 'users.id', '=', 'tickets.user_id')
+                ->filter($filters)
+                ->distinct()
+                ->paginate()
+        );
     }
 
     /**

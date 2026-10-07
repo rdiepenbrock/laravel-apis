@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\API\V1;
 
+use App\Permissions\V1\Abilities;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\Auth;
 
 class StoreTicketRequest extends BaseTicketRequest
 {
@@ -21,16 +23,30 @@ class StoreTicketRequest extends BaseTicketRequest
      */
     public function rules(): array
     {
+        $authorIdAttr = $this->routeIs('tickets.store') ? 'data.relationships.author.data.id' : 'author';
+        $user = Auth::user();
+        $authorRule = 'required|integer|exists:users,id';
+
         $rules = [
             'data.attributes.title' => 'required|string',
             'data.attributes.description' => 'required|string',
             'data.attributes.status' => 'required|string|in:A,C,H,X',
+            $authorIdAttr => $authorRule.'|size:'.$user->id
         ];
 
-        if($this->routeIs('tickets.store')) {
-            $rules['data.relationships.author.data.id'] = 'required|integer';
+        if ($user->tokenCan(Abilities::CreateTicket)) {
+            $rules[$authorIdAttr] = $authorRule;
         }
 
         return $rules;
+    }
+
+    public function prepareForValidation()
+    {
+        if ($this->routeIs('authors.tickets.store')) {
+            $this->merge([
+                'author' => $this->route('author')
+            ]);
+        }
     }
 }

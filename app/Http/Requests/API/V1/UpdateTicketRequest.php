@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\API\V1;
 
+use App\Permissions\V1\Abilities;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\Auth;
 
 class UpdateTicketRequest extends BaseTicketRequest
 {
@@ -21,11 +23,17 @@ class UpdateTicketRequest extends BaseTicketRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'data.attributes.title' => 'sometimes|string',
             'data.attributes.description' => 'sometimes|string',
             'data.attributes.status' => 'sometimes|string|in:A,C,H,X',
-            'data.relationships.author.data.id' => 'sometimes|integer',
+            'data.relationships.author.data.id' => 'prohibited',
         ];
+
+        if (Auth::user()->tokenCan(Abilities::UpdateTicket)) {
+            $rules['data.relationships.author.data.id'] = 'sometimes|integer';
+        }
+
+        return $rules;
     }
 }

@@ -30,5 +30,12 @@ class DatabaseSeeder extends Seeder
        Ticket::factory(100)
            ->recycle($users)
            ->create();
+
+       User::create([
+           'email' => 'manager@example.com',
+           'password' => Hash::make('password'),
+           'name' => 'Manager',
+           'is_manager' => true,
+       ]);
     }
 }

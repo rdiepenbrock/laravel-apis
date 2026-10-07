@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Http\Filters\V1\QueryFilter;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Policies\V1\TicketPolicy;
 
-
+#[UsePolicy(TicketPolicy::class)]
 class Ticket extends Model
 {
     /** @use HasFactory<\Database\Factories\TicketFactory> */
